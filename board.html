@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>JAPAN 2026-27 - Master Board v24.07</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><meta name="theme-color" content="#0e111b"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Board">
+<title>JAPAN 2026-27 - Master Board v24.08</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><meta name="theme-color" content="#0e111b"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Board">
 <style>
   :root{
     --bg:#0d0f14; --card:#161a22; --card2:#1c212c; --line:#2a3140;
@@ -643,7 +643,7 @@ details.day.tomorrow > summary .dnum::before{content:"TOMORROW · ";color:#ffd16
 <body>
 
 <header>
-  <h1>JAPAN <span>2026-27</span> - MASTER BOARD v24.07</h1>
+  <h1>JAPAN <span>2026-27</span> - MASTER BOARD v24.08</h1>
   <div class="sub">Solo · Oct 22 2026 → Jan 7 2027 · 77 nights · board 77/77 BOOKED · updated Sep 25 2026</div>
 </header>
 
@@ -1196,7 +1196,7 @@ makeList({key:'jmb.shop.v1',bodyId:'shopBody',sumId:'shopSum',word:'bought',pare
     <div class="pill">Skeleton total <b>~₪24,150</b></div>
   </div>
 
-<div class="foot">v24.07 · Sapporo accommodation tax paid and pre check-in completed (Dec 17) · no overdue lines left</div></div></details>
+<div class="foot">v24.08 · one-tap COPY buttons on every taxi and flash card (Japanese + English), plus a copy chip on each closed "show taxi driver" line · v24.07 Sapporo tax paid, no overdue lines</div></div></details>
 
 <script>
 const LEGS = [
@@ -2673,6 +2673,69 @@ function mark(){
 function go(){var el=document.querySelector('details.day.today');if(!el)return;var leg=el.closest('details.leg');if(leg)leg.open=true;var sec=el.closest('details.sec');if(sec)sec.open=true;el.open=true;el.scrollIntoView({behavior:'smooth',block:'start'});}
 var b=document.createElement('button');b.id='todayBtn';b.textContent='📍 Today';b.addEventListener('click',go);document.body.appendChild(b);
 mark(); setInterval(mark,60000);
+})();
+</script>
+
+<style id="tccopy-css">
+.tc-copyrow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0 4px}
+.tc-copy{appearance:none;border:1px solid #ffd166;background:#ffd166;color:#111;font:700 15px/1 system-ui,sans-serif;padding:12px 16px;border-radius:10px;cursor:pointer;min-height:44px;-webkit-tap-highlight-color:transparent}
+.tc-copy.en{background:#1c212c;color:#ffd166}
+.tc-copy.ok{background:#4ade80;border-color:#4ade80;color:#06210f}
+.tc-copychip{appearance:none;float:right;margin-left:8px;border:1px solid #ffd166;background:#ffd166;color:#111;font:700 12px/1 system-ui,sans-serif;padding:6px 10px;border-radius:8px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tc-copychip.ok{background:#4ade80;border-color:#4ade80;color:#06210f}
+</style>
+
+<script id="tccopy-js">
+/* v24.08 · one-tap copy on every taxi / flash card */
+(function(){
+ var JP=/[\u3040-\u30ff\u3400-\u9fff]/;
+ function txt(el){ if(!el) return ''; var c=el.cloneNode(true);
+   c.querySelectorAll('br').forEach(function(b){b.replaceWith(' ');});
+   return (c.textContent||'').replace(/\s+/g,' ').trim(); }
+ function jpOf(card){
+   var p=card.querySelector(':scope > .tc-please'), a=card.querySelector(':scope > .tc-addr');
+   var m=p && (p.textContent||'').match(/「([^」]+)」/);
+   if(m) return m[1].trim();
+   var at=txt(a); if(at && JP.test(at)) return at;
+   var n=txt(card.querySelector(':scope > .tc-name')); if(n && JP.test(n)) return n;
+   return '';
+ }
+ function enOf(card){
+   var a=txt(card.querySelector(':scope > .tc-addr'));
+   if(a && !JP.test(a)) return a;
+   var e=card.querySelector(':scope > .tc-en'); var et=txt(e);
+   if(et && et.length<=160 && !/^-?\d+\.\d+,/.test(et)) return et;
+   return '';
+ }
+ function copy(text,btn,label){
+   function done(){ var o=btn.textContent; btn.classList.add('ok'); btn.textContent='\u2713 copied';
+     setTimeout(function(){btn.classList.remove('ok'); btn.textContent=label;},1300); }
+   function fallback(){ var t=document.createElement('textarea'); t.value=text; t.setAttribute('readonly','');
+     t.style.cssText='position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(t); t.select(); t.setSelectionRange(0,text.length);
+     try{document.execCommand('copy');}catch(e){} document.body.removeChild(t); done(); }
+   if(navigator.clipboard && window.isSecureContext){ navigator.clipboard.writeText(text).then(done,fallback); } else fallback();
+ }
+ function mk(cls,label,text){ var b=document.createElement('button'); b.type='button'; b.className=cls; b.textContent=label;
+   b.addEventListener('click',function(ev){ev.preventDefault(); ev.stopPropagation(); copy(text,b,label);}); return b; }
+ function decorate(card){
+   if(card.dataset.tccopy || card.classList.contains('tbd')) return;
+   card.dataset.tccopy='1';
+   var jp=jpOf(card), en=enOf(card); if(!jp && !en) return;
+   var row=document.createElement('div'); row.className='tc-copyrow';
+   if(jp) row.appendChild(mk('tc-copy','\ud83d\udccb Copy \u65e5\u672c\u8a9e',jp));
+   if(en) row.appendChild(mk('tc-copy en','\ud83d\udccb Copy English',en));
+   var cheat=card.querySelector(':scope > .tc-cheat'), closeBtn=card.querySelector(':scope > button[data-act="taxiclose"]');
+   card.insertBefore(row, cheat || closeBtn || null);
+   /* chip on the closed "show taxi driver" line, so no need to open the card */
+   var det=card.closest('details.minitaxi'); var sum=det && det.querySelector(':scope > summary');
+   if(sum && !sum.querySelector('.tc-copychip') && (jp||en)) sum.appendChild(mk('tc-copychip','\ud83d\udccb copy',jp||en));
+ }
+ function scan(root){ (root||document).querySelectorAll('.minicard,.taxicard').forEach(decorate); }
+ function start(){ scan(document);
+   new MutationObserver(function(ms){ for(var i=0;i<ms.length;i++){ var m=ms[i]; for(var j=0;j<m.addedNodes.length;j++){ var n=m.addedNodes[j];
+     if(n.nodeType!==1) continue; if(n.matches && n.matches('.minicard,.taxicard')) decorate(n); if(n.querySelectorAll) scan(n); } } })
+   .observe(document.body,{childList:true,subtree:true}); }
+ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start();
 })();
 </script>
 </body>
